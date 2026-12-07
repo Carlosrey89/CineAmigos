@@ -480,8 +480,9 @@ class CineAmigosTest(unittest.TestCase):
         fake = [{"source": "tmdb", "source_id": "1", "media_type": "movie",
                  "title": "Trend Movie", "year": 2025, "overview": "",
                  "genres": "Drama", "poster_url": "", "score": 8.2}]
-        with patch("app.trending_catalog", return_value=fake):
-            page = self.a.get("/descubrir").get_data(as_text=True)
+        with patch("app.discover_catalog", return_value=fake) as mock_discover:
+            page = self.a.get("/descubrir?tipo=movie&genero=drama").get_data(as_text=True)
+        mock_discover.assert_called_once_with("movie", "drama")
         self.assertIn("Trend Movie", page)
         self.assertNotIn("Top Amigos", page)
 
@@ -491,7 +492,7 @@ class CineAmigosTest(unittest.TestCase):
                      (ana, carla))
         conn.commit()
         conn.close()
-        with patch("app.trending_catalog", return_value=fake):
+        with patch("app.discover_catalog", return_value=fake):
             page = self.a.get("/descubrir").get_data(as_text=True)
         self.assertIn("Top Amigos", page)
 

@@ -6,18 +6,24 @@
   <div>
     <p class="eyebrow">Para ver algo nuevo</p>
     <h1>Descubrir</h1>
-    <p class="muted">Tendencias que cambian cada semana y lo mejor valorado por tus amigos.</p>
+    <p class="muted">Descubre por género o mira las tendencias de la semana, junto al top de tus amigos.</p>
   </div>
 </section>
 
 <section class="card panel">
   <div class="panel-head">
-    <h2>🔥 Tendencia esta semana</h2>
-    <form action="{{ url_for('descubrir') }}" method="get" class="inline-form">
+    <h2>{% if active_genre %}🎭 {{ active_genre }}{% else %}🔥 Tendencia esta semana{% endif %}</h2>
+    <form action="{{ url_for('descubrir') }}" method="get" class="inline-form-row">
       <select name="tipo" aria-label="Tipo" onchange="this.form.submit()">
         <option value="all" {% if kind == 'all' %}selected{% endif %}>Todo</option>
         <option value="movie" {% if kind == 'movie' %}selected{% endif %}>Películas</option>
         <option value="tv" {% if kind == 'tv' %}selected{% endif %}>Series</option>
+      </select>
+      <select name="genero" aria-label="Género" onchange="this.form.submit()">
+        <option value="">Todos los géneros</option>
+        {% for option in genres %}
+          <option value="{{ option.slug }}" {% if genre == option.slug %}selected{% endif %}>{{ option.name }}</option>
+        {% endfor %}
       </select>
     </form>
   </div>
@@ -63,7 +69,11 @@
     </div>
   {% else %}
     <div class="empty">
-      <p>No pude cargar tendencias ahora mismo. {% if not using_tmdb %}Añade una clave TMDB para ver esta sección.{% endif %}</p>
+      {% if active_genre %}
+        <p>No hay resultados para «{{ active_genre }}» con ese tipo ahora mismo. Prueba otro género o quita el filtro.</p>
+      {% else %}
+        <p>No pude cargar tendencias ahora mismo. {% if not using_tmdb %}Añade una clave TMDB para ver esta sección.{% endif %}</p>
+      {% endif %}
     </div>
   {% endif %}
 </section>

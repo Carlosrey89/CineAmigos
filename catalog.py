@@ -86,6 +86,25 @@ def _normalize_tmdb(item):
 
 _TRENDING_CACHE = {}
 _TRENDING_TTL = 60 * 60 * 3  # 3 horas
+_DISCOVER_CACHE = {}
+
+# Géneros para Descubrir. Los IDs cambian entre película y serie en TMDB.
+DISCOVER_GENRES = [
+    {"slug": "accion-aventura", "name": "Acción y aventura", "movie": "28|12", "tv": "10759"},
+    {"slug": "animacion", "name": "Animación", "movie": "16", "tv": "16"},
+    {"slug": "comedia", "name": "Comedia", "movie": "35", "tv": "35"},
+    {"slug": "crimen", "name": "Crimen", "movie": "80", "tv": "80"},
+    {"slug": "documental", "name": "Documental", "movie": "99", "tv": "99"},
+    {"slug": "drama", "name": "Drama", "movie": "18", "tv": "18"},
+    {"slug": "familia", "name": "Familia", "movie": "10751", "tv": "10751"},
+    {"slug": "misterio", "name": "Misterio", "movie": "9648", "tv": "9648"},
+    {"slug": "ciencia-ficcion-fantasia", "name": "Ciencia ficción y fantasía", "movie": "878|14", "tv": "10765"},
+    {"slug": "guerra", "name": "Guerra", "movie": "10752", "tv": "10768"},
+    {"slug": "romance", "name": "Romance", "movie": "10749", "tv": "10749"},
+    {"slug": "terror", "name": "Terror", "movie": "27", "tv": None},
+    {"slug": "thriller", "name": "Suspense", "movie": "53", "tv": None},
+    {"slug": "western", "name": "Western", "movie": "37", "tv": "37"},
+]
 
 
 def _search_tmdb(query):
@@ -123,6 +142,70 @@ def trending(media_type="all", window="week"):
         results = [r for r in (_normalize_tmdb(i) for i in items) if r]
         results = results[:18]
         _TRENDING_CACHE[key] = (now, results)
+        return results
+    except requests.RequestException:
+        return cached[1] if cached else []
+
+
+def discover_genres(media_type="all"):
+    """Géneros disponibles para el tipo elegido (movie|tv|all)."""
+    if media_type not in ("movie", "tv"):
+        return [{"slug": g["slug"], "name": g["name"]} for g in DISCOVER_GENRES]
+    return [{"slug": g["slug"], "name": g["name"]}
+            for g in DISCOVER_GENRES if g.get(media_type)]
+
+
+def discover(media_type="all", genre_slug=""):
+    """Descubre títulos por género (TMDB). Si genre_slug está vacío, usa trending."""
+    genre = next((g for g in DISCOVER_GENRES if g["slug"] == genre_slug), None)
+    if not genre:
+        return trending(media_type)
+    if not API_KEY:
+        return []
+    media_type = media_type if media_type in ("all", "movie", "tv") else "all"
+    import time
+    key = (media_type, genre["slug"])
+    cached = _DISCOVER_CACHE.get(key)
+    now = time.time()
+    if cached and now - cached[0] < _TRENDING_TTL:
+        return cached[1]
+
+    kinds = ["movie", "tv"] if media_type == "all" else [media_type]
+    by_kind = {}
+    try:
+        for kind in kinds:
+            genre_id = genre.get(kind)
+            if not genre_id:
+                continue
+            response = requests.get(
+                "https://api.themoviedb.org/3/discover/{}".format(kind),
+                params={
+                    "api_key": API_KEY,
+                    "language": "es-ES",
+                    "include_adult": "false",
+                    "sort_by": "popularity.desc",
+                    "with_genres": genre_id,
+                    "vote_count.gte": 100,
+                },
+                headers=UA, timeout=12,
+            )
+            response.raise_for_status()
+            items = []
+            for item in response.json().get("results", []):
+                item.setdefault("media_type", kind)
+                normalized = _normalize_tmdb(item)
+                if normalized:
+                    items.append(normalized)
+            by_kind[kind] = items
+
+        # Intercala películas y series para que "Todo" muestre una mezcla.
+        results = []
+        sequences = [by_kind.get(kind, []) for kind in kinds]
+        while len(results) < 18 and any(sequences):
+            for sequence in sequences:
+                if sequence and len(results) < 18:
+                    results.append(sequence.pop(0))
+        _DISCOVER_CACHE[key] = (now, results)
         return results
     except requests.RequestException:
         return cached[1] if cached else []

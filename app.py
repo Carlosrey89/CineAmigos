@@ -10,7 +10,8 @@ from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from catalog import search as search_catalog, trending as trending_catalog, using_tmdb, watch_providers
+from catalog import (discover as discover_catalog, discover_genres, search as search_catalog,
+                     trending as trending_catalog, using_tmdb, watch_providers)
 from database import BASE_DIR, get_connection, init_db
 from netflix_import import choose_match, parse_files, title_key
 
@@ -369,7 +370,13 @@ def descubrir():
     kind = request.args.get("tipo", "all")
     if kind not in ("all", "movie", "tv"):
         kind = "all"
-    trending = trending_catalog(kind)
+    genre = request.args.get("genero", "")
+    genres = discover_genres(kind)
+    valid_genres = {g["slug"] for g in genres}
+    if genre not in valid_genres:
+        genre = ""
+    trending = discover_catalog(kind, genre)
+    active_genre = next((g["name"] for g in genres if g["slug"] == genre), "")
     existing = {(r["source"], str(r["source_id"] or "")) for r in db().execute(
         """SELECT t.source, t.source_id FROM entries e
            JOIN titles t ON t.id = e.title_id WHERE e.user_id = ?""",
@@ -392,7 +399,8 @@ def descubrir():
             friend_ids,
         ).fetchall()
     return render_template("descubrir.html", trending=trending, top_friends=top_friends,
-                           kind=kind, existing=existing)
+                           kind=kind, genre=genre, genres=genres,
+                           active_genre=active_genre, existing=existing)
 
 
 @app.route("/entradas", methods=["POST"])
