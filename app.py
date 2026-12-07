@@ -10,7 +10,7 @@ from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from catalog import search as search_catalog, using_tmdb, watch_providers
+from catalog import search as search_catalog, trending as trending_catalog, using_tmdb, watch_providers
 from database import BASE_DIR, get_connection, init_db
 from netflix_import import choose_match, parse_files, title_key
 
@@ -360,6 +360,39 @@ def buscar():
         flash("No encontramos resultados. Prueba otro título o añádelo a mano.", "info")
     return render_template("buscar.html", query=query, results=results, kind=kind,
                            statuses=STATUSES)
+
+
+@app.route("/descubrir")
+@login_required
+def descubrir():
+    uid = current_user()["id"]
+    kind = request.args.get("tipo", "all")
+    if kind not in ("all", "movie", "tv"):
+        kind = "all"
+    trending = trending_catalog(kind)
+    existing = {(r["source"], str(r["source_id"] or "")) for r in db().execute(
+        """SELECT t.source, t.source_id FROM entries e
+           JOIN titles t ON t.id = e.title_id WHERE e.user_id = ?""",
+        (uid,),
+    ).fetchall()}
+
+    friend_ids = get_friend_ids(uid)
+    top_friends = []
+    if friend_ids:
+        placeholders = ",".join("?" for _ in friend_ids)
+        top_friends = db().execute(
+            """SELECT t.id AS title_id, t.title, t.year, t.poster_url, t.media_type, t.genres,
+                      ROUND(AVG(e.rating), 1) AS avg_rating, COUNT(*) AS votes
+               FROM entries e JOIN titles t ON t.id = e.title_id
+               WHERE e.user_id IN ({}) AND e.rating IS NOT NULL
+               GROUP BY t.id
+               HAVING COUNT(*) >= 2
+               ORDER BY avg_rating DESC, votes DESC, t.title
+               LIMIT 12""".format(placeholders),
+            friend_ids,
+        ).fetchall()
+    return render_template("descubrir.html", trending=trending, top_friends=top_friends,
+                           kind=kind, existing=existing)
 
 
 @app.route("/entradas", methods=["POST"])

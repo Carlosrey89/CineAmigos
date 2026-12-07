@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster with context %}
+{% block title %}Descubrir · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Para ver algo nuevo</p>
+    <h1>Descubrir</h1>
+    <p class="muted">Tendencias que cambian cada semana y lo mejor valorado por tus amigos.</p>
+  </div>
+</section>
+
+<section class="card panel">
+  <div class="panel-head">
+    <h2>🔥 Tendencia esta semana</h2>
+    <form action="{{ url_for('descubrir') }}" method="get" class="inline-form">
+      <select name="tipo" aria-label="Tipo" onchange="this.form.submit()">
+        <option value="all" {% if kind == 'all' %}selected{% endif %}>Todo</option>
+        <option value="movie" {% if kind == 'movie' %}selected{% endif %}>Películas</option>
+        <option value="tv" {% if kind == 'tv' %}selected{% endif %}>Series</option>
+      </select>
+    </form>
+  </div>
+
+  {% if trending %}
+    <div class="grid">
+      {% for item in trending %}
+        <article class="card result-card">
+          {{ poster(item) }}
+          <div class="result-body">
+            <div class="result-title">
+              <h3>{{ item.title }}</h3>
+              {% if item.year %}<span class="muted">{{ item.year }}</span>{% endif %}
+            </div>
+            <div class="tags">
+              <span class="chip chip-type">{{ media_labels.get(item.media_type, 'Título') }}</span>
+              {% if item.score %}<span class="chip chip-score">★ {{ item.score|round(1) }}</span>{% endif %}
+            </div>
+            {% if item.genres %}<p class="genres">{{ item.genres }}</p>{% endif %}
+            {% if item.overview %}<p class="clamp">{{ item.overview }}</p>{% endif %}
+            {% set key = (item.source, item.source_id|string) %}
+            {% if key in existing %}
+              <p class="muted small">✓ Ya está en tu lista</p>
+            {% else %}
+              <form action="{{ url_for('add_entry') }}" method="post" class="add-form">
+                <input type="hidden" name="source" value="{{ item.source }}">
+                <input type="hidden" name="source_id" value="{{ item.source_id }}">
+                <input type="hidden" name="media_type" value="{{ item.media_type }}">
+                <input type="hidden" name="title" value="{{ item.title }}">
+                <input type="hidden" name="year" value="{{ item.year or '' }}">
+                <input type="hidden" name="overview" value="{{ item.overview }}">
+                <input type="hidden" name="genres" value="{{ item.genres }}">
+                <input type="hidden" name="poster_url" value="{{ item.poster_url }}">
+                <select name="status" aria-label="Estado">
+                  {% for status in statuses %}<option value="{{ status }}">{{ status_labels[status] }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-primary btn-sm" type="submit">Guardar</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p>No pude cargar tendencias ahora mismo. {% if not using_tmdb %}Añade una clave TMDB para ver esta sección.{% endif %}</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="card panel mt">
+  <div class="panel-head">
+    <h2>⭐ Top de tus amigos</h2>
+    <span class="muted small">Solo amigos aceptados · mínimo 2 votos</span>
+  </div>
+  {% if top_friends %}
+    <div class="grid">
+      {% for item in top_friends %}
+        <article class="card result-card">
+          {{ poster(item) }}
+          <div class="result-body">
+            <div class="result-title">
+              <h3>{{ item.title }}</h3>
+              {% if item.year %}<span class="muted">{{ item.year }}</span>{% endif %}
+            </div>
+            <div class="tags">
+              <span class="chip chip-type">{{ media_labels.get(item.media_type, 'Título') }}</span>
+              <span class="chip chip-score">★ {{ item.avg_rating }}</span>
+              <span class="chip">{{ item.votes }} votos</span>
+            </div>
+            {% if item.genres %}<p class="genres">{{ item.genres }}</p>{% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p>Todavía no hay suficientes notas entre tus amigos. Cuando dos o más amigos puntúen el mismo título, aparecerá aquí.</p>
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('amigos') }}">Gestionar amigos</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

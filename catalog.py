@@ -84,6 +84,10 @@ def _normalize_tmdb(item):
     }
 
 
+_TRENDING_CACHE = {}
+_TRENDING_TTL = 60 * 60 * 3  # 3 horas
+
+
 def _search_tmdb(query):
     response = requests.get(
         "https://api.themoviedb.org/3/search/multi",
@@ -94,6 +98,34 @@ def _search_tmdb(query):
     items = response.json().get("results", [])
     results = [r for r in (_normalize_tmdb(i) for i in items) if r]
     return results[:20]
+
+
+def trending(media_type="all", window="week"):
+    """Tendencias TMDB. media_type: all|movie|tv. window: day|week."""
+    if not API_KEY:
+        return []
+    media_type = media_type if media_type in ("all", "movie", "tv") else "all"
+    window = window if window in ("day", "week") else "week"
+    import time
+    key = (media_type, window)
+    cached = _TRENDING_CACHE.get(key)
+    now = time.time()
+    if cached and now - cached[0] < _TRENDING_TTL:
+        return cached[1]
+    try:
+        response = requests.get(
+            "https://api.themoviedb.org/3/trending/{}/{}".format(media_type, window),
+            params={"api_key": API_KEY, "language": "es-ES"},
+            headers=UA, timeout=12,
+        )
+        response.raise_for_status()
+        items = response.json().get("results", [])
+        results = [r for r in (_normalize_tmdb(i) for i in items) if r]
+        results = results[:18]
+        _TRENDING_CACHE[key] = (now, results)
+        return results
+    except requests.RequestException:
+        return cached[1] if cached else []
 
 
 def watch_providers(source_id, media_type, region="ES"):

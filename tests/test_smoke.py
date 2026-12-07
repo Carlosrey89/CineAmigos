@@ -455,6 +455,46 @@ class CineAmigosTest(unittest.TestCase):
         self.assertEqual(orden("vistos"), ["Peli Nueva", "Peli Media", "Peli Vieja"])
         self.assertEqual(orden("titulo"), ["Peli Media", "Peli Nueva", "Peli Vieja"])
 
+    def test_descubrir_muestra_tendencias_y_top_solo_amigos(self):
+        self.register(self.a, "ana")
+        self.register(self.b, "bruno")
+        c = app.test_client()
+        self.register(c, "carla")
+        conn = get_connection()
+        ana = conn.execute("SELECT id FROM users WHERE username='ana'").fetchone()["id"]
+        bruno = conn.execute("SELECT id FROM users WHERE username='bruno'").fetchone()["id"]
+        carla = conn.execute("SELECT id FROM users WHERE username='carla'").fetchone()["id"]
+        # Solo bruno es amigo aceptado de ana.
+        conn.execute("INSERT INTO friendships(user_id, friend_id, status) VALUES (?,?, 'accepted')",
+                     (ana, bruno))
+        conn.execute("""INSERT INTO titles(source,source_id,media_type,title,year)
+                        VALUES ('tmdb','99','movie','Top Amigos',2024)""")
+        title_id = conn.execute("SELECT id FROM titles WHERE source_id='99'").fetchone()["id"]
+        conn.execute("INSERT INTO entries(user_id,title_id,status,rating) VALUES (?,?, 'vista', 9)",
+                     (bruno, title_id))
+        conn.execute("INSERT INTO entries(user_id,title_id,status,rating) VALUES (?,?, 'vista', 10)",
+                     (carla, title_id))  # no amiga: no debe contar
+        conn.commit()
+        conn.close()
+
+        fake = [{"source": "tmdb", "source_id": "1", "media_type": "movie",
+                 "title": "Trend Movie", "year": 2025, "overview": "",
+                 "genres": "Drama", "poster_url": "", "score": 8.2}]
+        with patch("app.trending_catalog", return_value=fake):
+            page = self.a.get("/descubrir").get_data(as_text=True)
+        self.assertIn("Trend Movie", page)
+        self.assertNotIn("Top Amigos", page)
+
+        # Al aceptar también a carla, ya hay 2 votos de amigos aceptados.
+        conn = get_connection()
+        conn.execute("INSERT INTO friendships(user_id, friend_id, status) VALUES (?,?, 'accepted')",
+                     (ana, carla))
+        conn.commit()
+        conn.close()
+        with patch("app.trending_catalog", return_value=fake):
+            page = self.a.get("/descubrir").get_data(as_text=True)
+        self.assertIn("Top Amigos", page)
+
     def test_visitante_ve_landing(self):
         response = app.test_client().get("/")
         self.assertEqual(response.status_code, 200)
