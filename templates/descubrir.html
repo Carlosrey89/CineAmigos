@@ -44,9 +44,8 @@
             </div>
             {% if item.genres %}<p class="genres">{{ item.genres }}</p>{% endif %}
             {% if item.overview %}<p class="clamp">{{ item.overview }}</p>{% endif %}
-            {% set key = (item.source, item.source_id|string) %}
-            {% if key in existing %}
-              <p class="muted small">✓ Ya está en tu lista</p>
+            {% if item.owned_status %}
+              <p class="muted small">✓ Ya está en tu lista · {{ status_labels.get(item.owned_status, item.owned_status) }}</p>
             {% else %}
               <form action="{{ url_for('add_entry') }}" method="post" class="add-form">
                 <input type="hidden" name="source" value="{{ item.source }}">
@@ -69,7 +68,9 @@
     </div>
   {% else %}
     <div class="empty">
-      {% if active_genre %}
+      {% if hidden_seen %}
+        <p>Todos los títulos de esta selección ya los has visto o abandonado. Cambia el género o el tipo para descubrir algo nuevo.</p>
+      {% elif active_genre %}
         <p>No hay resultados para «{{ active_genre }}» con ese tipo ahora mismo. Prueba otro género o quita el filtro.</p>
       {% else %}
         <p>No pude cargar tendencias ahora mismo. {% if not using_tmdb %}Añade una clave TMDB para ver esta sección.{% endif %}</p>

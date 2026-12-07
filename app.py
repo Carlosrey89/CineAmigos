@@ -410,13 +410,20 @@ def descubrir():
     valid_genres = {g["slug"] for g in genres}
     if genre not in valid_genres:
         genre = ""
-    trending = discover_catalog(kind, genre)
+    raw_trending = discover_catalog(kind, genre)
     active_genre = next((g["name"] for g in genres if g["slug"] == genre), "")
-    existing = {(r["source"], str(r["source_id"] or "")) for r in db().execute(
-        """SELECT t.source, t.source_id FROM entries e
-           JOIN titles t ON t.id = e.title_id WHERE e.user_id = ?""",
-        (uid,),
-    ).fetchall()}
+
+    # Fuera las que ya has visto (o abandonado): en Descubrir solo tiene sentido lo nuevo.
+    by_source, by_key = user_owned_index(uid)
+    trending = []
+    hidden_seen = 0
+    for item in raw_trending:
+        status = owned_status(item, by_source, by_key)
+        if status in ("vista", "abandonada"):
+            hidden_seen += 1
+            continue
+        item["owned_status"] = status
+        trending.append(item)
 
     friend_ids = get_friend_ids(uid)
     top_friends = []
@@ -435,7 +442,7 @@ def descubrir():
         ).fetchall()
     return render_template("descubrir.html", trending=trending, top_friends=top_friends,
                            kind=kind, genre=genre, genres=genres,
-                           active_genre=active_genre, existing=existing)
+                           active_genre=active_genre, hidden_seen=hidden_seen)
 
 
 @app.route("/entradas", methods=["POST"])

@@ -526,6 +526,51 @@ class CineAmigosTest(unittest.TestCase):
             page = self.a.get("/descubrir").get_data(as_text=True)
         self.assertIn("Top Amigos", page)
 
+    def test_descubrir_oculta_los_titulos_ya_vistos(self):
+        self.register(self.a, "carlos")
+        conn = get_connection()
+        uid = conn.execute("SELECT id FROM users WHERE username='carlos'").fetchone()["id"]
+        for source_id, title, status in (
+            ("501", "Ya Vista", "vista"),
+            ("502", "Pendiente Vista", "pendiente"),
+            ("504", "Abandonada Tambien", "abandonada"),
+        ):
+            conn.execute(
+                """INSERT INTO titles(source, source_id, media_type, title, year)
+                   VALUES ('tmdb', ?, 'movie', ?, 2024)""",
+                (source_id, title),
+            )
+            title_id = conn.execute("SELECT id FROM titles WHERE source_id = ?", (source_id,)).fetchone()["id"]
+            conn.execute(
+                "INSERT INTO entries(user_id, title_id, status) VALUES (?, ?, ?)",
+                (uid, title_id, status),
+            )
+        conn.commit()
+        conn.close()
+
+        fake = [
+            {"source": "tmdb", "source_id": "501", "media_type": "movie",
+             "title": "Ya Vista", "year": 2024, "overview": "",
+             "genres": "Drama", "poster_url": "", "score": 8},
+            {"source": "tmdb", "source_id": "502", "media_type": "movie",
+             "title": "Pendiente Vista", "year": 2024, "overview": "",
+             "genres": "Drama", "poster_url": "", "score": 7},
+            {"source": "tmdb", "source_id": "503", "media_type": "movie",
+             "title": "Nueva Para Descubrir", "year": 2025, "overview": "",
+             "genres": "Drama", "poster_url": "", "score": 6},
+            {"source": "tmdb", "source_id": "504", "media_type": "movie",
+             "title": "Abandonada Tambien", "year": 2024, "overview": "",
+             "genres": "Drama", "poster_url": "", "score": 5},
+        ]
+        with patch("app.discover_catalog", return_value=fake):
+            page = self.a.get("/descubrir").get_data(as_text=True)
+
+        self.assertNotIn("Ya Vista", page)
+        self.assertNotIn("Abandonada Tambien", page)
+        self.assertIn("Pendiente Vista", page)
+        self.assertIn("✓ Ya está en tu lista · Pendiente", page)
+        self.assertIn("Nueva Para Descubrir", page)
+
     def test_visitante_ve_landing(self):
         response = app.test_client().get("/")
         self.assertEqual(response.status_code, 200)
