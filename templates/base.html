@@ -21,7 +21,7 @@
           <a href="{{ url_for('estadisticas') }}">Estadísticas</a>
           <a href="{{ url_for('amigos') }}">Amigos</a>
           <a href="{{ url_for('recomendaciones') }}" class="nav-badge-link">
-            Recs {% if pending_recs %}<span class="badge-count">{{ pending_recs }}</span>{% endif %}
+            Recomendaciones {% if pending_recs %}<span class="badge-count">{{ pending_recs }}</span>{% endif %}
           </a>
           <a class="avatar-link" href="{{ url_for('perfil', username=user.username) }}" title="Mi perfil">
             {{ user.display_name[:1]|upper }}
