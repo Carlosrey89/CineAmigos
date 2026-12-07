@@ -37,11 +37,13 @@ STATUS_LABELS = {
 }
 
 PROVIDER_ALIASES = {
-    "disney plus": "Disney+", "disney+": "Disney+",
-    "prime video": "Prime Video", "amazon prime video": "Prime Video",
-    "hbo max": "Max", "max": "Max",
-    "apple tv plus": "Apple TV+", "apple tv+": "Apple TV+",
+    "disney plus": "Disney+", "disney+": "Disney+", "disney +": "Disney+",
+    "prime video": "Amazon Prime", "amazon prime video": "Amazon Prime",
+    "amazon prime": "Amazon Prime",
+    "hbo max": "Max", "max": "Max", "hbo": "HBO",
+    "apple tv": "Apple TV+", "apple tv plus": "Apple TV+", "apple tv+": "Apple TV+",
     "movistar plus": "Movistar Plus+", "movistar plus+": "Movistar Plus+",
+    "movistar+": "Movistar Plus+", "movistar +": "Movistar Plus+",
     "paramount plus": "Paramount+", "paramount+": "Paramount+",
     "skyshowtime": "SkyShowtime", "rakuten tv": "Rakuten TV",
 }

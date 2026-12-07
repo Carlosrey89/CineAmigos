@@ -92,18 +92,13 @@ CREATE INDEX IF NOT EXISTS idx_title_platforms_title ON title_platforms(title_id
 
 DEFAULT_PLATFORMS = [
     ("Netflix", "#e50914"),
-    ("Prime Video", "#00a8e1"),
+    ("Amazon Prime", "#00a8e1"),
     ("Disney+", "#113ccf"),
-    ("Max", "#8b2fd6"),
+    ("SkyShowtime", "#ff5e00"),
+    ("Max", "#002be7"),
+    ("HBO", "#6b2fd6"),
     ("Apple TV+", "#dfe3ee"),
     ("Movistar Plus+", "#1576d8"),
-    ("Filmin", "#e6007e"),
-    ("Rakuten TV", "#ff6b00"),
-    ("SkyShowtime", "#ff5e00"),
-    ("Paramount+", "#0064ff"),
-    ("Crunchyroll", "#f47521"),
-    ("YouTube", "#ff0000"),
-    ("DAZN", "#f60b16"),
 ]
 
 
