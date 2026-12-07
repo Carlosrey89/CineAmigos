@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster, status_badge with context %}
+{% block title %}{{ entry.title }} · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <a class="back-link" href="{{ url_for('mi_lista') }}">← Volver a mi lista</a>
+    <h1>{{ entry.title }}</h1>
+    <p class="muted">
+      {{ media_labels.get(entry.media_type, 'Título') }}
+      {% if entry.year %}· {{ entry.year }}{% endif %}
+      {% if entry.genres %}· {{ entry.genres }}{% endif %}
+    </p>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <div class="detail-side">
+    {{ poster(entry) }}
+    {% if entry.overview %}<p class="overview">{{ entry.overview }}</p>{% endif %}
+  </div>
+
+  <div class="detail-main">
+    <section class="card panel">
+      <h2>Tu valoración</h2>
+      <form method="post" class="form-grid">
+        <label>Estado
+          <select name="status">
+            {% for status in statuses %}<option value="{{ status }}" {% if entry.status == status %}selected{% endif %}>{{ status_labels[status] }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Nota
+          <select name="rating">
+            <option value="">Sin nota</option>
+            {% for n in range(1, 11) %}<option value="{{ n }}" {% if entry.rating == n %}selected{% endif %}>★ {{ n }} / 10</option>{% endfor %}
+          </select>
+        </label>
+        <label>Fecha en que lo viste
+          <input type="date" name="watched_date" value="{{ entry.watched_date or '' }}">
+        </label>
+        <label>Veces que lo has vuelto a ver
+          <input type="number" name="rewatches" min="0" max="999" value="{{ entry.rewatches or 0 }}">
+        </label>
+        <label class="full-width">Tu opinión
+          <textarea name="review" rows="5" maxlength="3000" placeholder="¿Qué te pareció? Escribe lo que quieras recordar…">{{ entry.review or '' }}</textarea>
+        </label>
+        <div class="full-width form-actions">
+          <button class="btn btn-primary" type="submit">Guardar cambios</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <h2>Dónde verlo</h2>
+        {% if using_tmdb and entry.source == 'tmdb' %}
+          <form action="{{ url_for('refresh_platforms', entry_id=entry.id) }}" method="post">
+            <button class="btn btn-sm btn-ghost" type="submit">↻ Actualizar desde TMDB</button>
+          </form>
+        {% endif %}
+      </div>
+      {% if title_platforms %}
+        <div class="platform-badges">
+          {% for platform in title_platforms %}
+            <span class="platform-badge"><i style="background:{{ platform.color }}"></i>{{ platform.name }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">Aún no has indicado dónde está disponible.</p>
+      {% endif %}
+      <form action="{{ url_for('save_platforms', entry_id=entry.id) }}" method="post" class="mt">
+        <div class="platform-grid">
+          {% for platform in platforms %}
+            <label class="platform-option">
+              <input type="checkbox" name="platforms" value="{{ platform.id }}"
+                     {% if platform.id in selected_platform_ids %}checked{% endif %}>
+              <span class="platform-dot" style="background:{{ platform.color }}"></span>
+              <span>{{ platform.name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <label class="mt">Añadir otra plataforma
+          <input name="custom_platform" maxlength="60" placeholder="Ej. HBO Max">
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Guardar plataformas</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card panel">
+      <h2>Recomendar a un amigo</h2>
+      {% if friends %}
+        <form action="{{ url_for('recomendar', title_id=entry.title_id) }}" method="post" class="recommend-inline">
+          <select name="friend_id" aria-label="Elige un amigo">
+            {% for friend in friends %}<option value="{{ friend.id }}">{{ friend.display_name }}</option>{% endfor %}
+          </select>
+          <input name="note" maxlength="500" placeholder="Por qué se lo recomiendas (opcional)">
+          <button class="btn btn-ghost" type="submit">Enviar</button>
+        </form>
+      {% else %}
+        <p class="muted">Aún no tienes amigos añadidos. <a href="{{ url_for('amigos') }}">Añadir amigos →</a></p>
+      {% endif %}
+    </section>
+
+    <form action="{{ url_for('delete_entry', entry_id=entry.id) }}" method="post" class="danger-zone">
+      <button class="link-button danger" type="submit" onclick="return confirm('¿Eliminar este título de tu lista?');">Eliminar de mi lista</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

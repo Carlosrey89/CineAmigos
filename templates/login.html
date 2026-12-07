@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Entrar · CineAmigos{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <form class="card auth-card" method="post">
+    <h1>Te damos la bienvenida</h1>
+    <p class="muted">Entra para continuar con tu lista.</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Usuario
+      <input name="username" required autofocus autocomplete="username" placeholder="tu_usuario">
+    </label>
+    <label>Contraseña
+      <input type="password" name="password" required autocomplete="current-password" placeholder="••••••">
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+    <p class="muted small center">¿No tienes cuenta? <a href="{{ url_for('register') }}">Regístrate</a></p>
+  </form>
+</div>
+{% endblock %}

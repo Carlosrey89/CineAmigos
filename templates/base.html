@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>{% block title %}CineAmigos{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="{{ url_for('index') }}"><span>🎬</span> CineAmigos</a>
+      <nav class="nav-links">
+        {% if user %}
+          <a href="{{ url_for('index') }}">Inicio</a>
+          <a href="{{ url_for('buscar') }}">Buscar</a>
+          <a href="{{ url_for('mi_lista') }}">Mi lista</a>
+          <a href="{{ url_for('importar') }}">Importar</a>
+          <a href="{{ url_for('estadisticas') }}">Estadísticas</a>
+          <a href="{{ url_for('amigos') }}">Amigos</a>
+          <a href="{{ url_for('recomendaciones') }}" class="nav-badge-link">
+            Recs {% if pending_recs %}<span class="badge-count">{{ pending_recs }}</span>{% endif %}
+          </a>
+          <a class="avatar-link" href="{{ url_for('perfil', username=user.username) }}" title="Mi perfil">
+            {{ user.display_name[:1]|upper }}
+          </a>
+          <form action="{{ url_for('logout') }}" method="post" class="inline-form">
+            <button class="link-button" type="submit">Salir</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('login') }}">Entrar</a>
+          <a class="btn btn-sm btn-primary" href="{{ url_for('register') }}">Registrarse</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block after_main %}{% endblock %}
+
+  <footer class="footer wrap">
+    <span>CineAmigos · tus películas, tus series, tus recomendaciones</span>
+    <span class="muted">{% if using_tmdb %}This product uses the TMDB API but is not endorsed or certified by TMDB.{% else %}Datos: Wikipedia (añade una clave TMDB para más detalle){% endif %}</span>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

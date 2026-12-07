@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}CineAmigos · Tu lista de películas y series{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Tu cine, tus amigos, tus gustos</p>
+    <h1>No se te escape <em>nada</em> de lo que ves.</h1>
+    <p class="lead">Apunta cada película y serie que ves, ponle nota, escribe lo que te pareció y recomienda tus favoritos a tus amigos. Todo en un mismo sitio.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('register') }}">Empezar gratis</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('login') }}">Ya tengo cuenta</a>
+    </div>
+    <p class="muted small">Sin tarjetas. Tu lista, en tu control.</p>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="art-card art-one">
+      <div class="art-poster">DUNE</div>
+      <div><strong>Dune: Parte Dos</strong><br><span class="rating">★ 9/10</span></div>
+    </div>
+    <div class="art-card art-two">
+      <div class="art-poster">THE BEAR</div>
+      <div><strong>The Bear</strong><br><span class="chip chip-vista">Vista</span></div>
+    </div>
+    <div class="art-float">🎯 37 títulos · ⭐ 8,4 de media</div>
+  </div>
+</section>
+
+<section class="features">
+  <article class="feature">
+    <div class="feature-icon">🔎</div>
+    <h3>Busca y añade</h3>
+    <p>Escribes el título y aparece con póster, año, género y sinopsis. Sin escribir datos a mano.</p>
+  </article>
+  <article class="feature">
+    <div class="feature-icon">⭐</div>
+    <h3>Puntúa y recuerda</h3>
+    <p>Nota del 1 al 10, estado (pendiente, viendo, vista, abandonada) y tu opinión personal.</p>
+  </article>
+  <article class="feature">
+    <div class="feature-icon">🤝</div>
+    <h3>Recomienda</h3>
+    <p>Añade amigos, mira qué están viendo y mándales recomendaciones con un mensaje.</p>
+  </article>
+  <article class="feature">
+    <div class="feature-icon">📊</div>
+    <h3>Descubre tus gustos</h3>
+    <p>Estadísticas de lo que más ves, tus géneros favoritos y tus títulos mejor valorados.</p>
+  </article>
+</section>
+
+<section class="cta-panel">
+  <h2>Tus amigos llevan tiempo pidiéndote una lista. Ya está aquí.</h2>
+  <a class="btn btn-primary" href="{{ url_for('register') }}">Crear mi cuenta</a>
+</section>
+{% endblock %}

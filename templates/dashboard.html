@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster, status_badge, rating with context %}
+{% block title %}Inicio · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Tu rincón</p>
+    <h1>Hola, {{ user.display_name }} 👋</h1>
+    <p class="muted">Llevas {{ stats.vistas }} títulos vistos. ¿Qué vamos a ver hoy?</p>
+  </div>
+</section>
+
+<form class="search-bar" action="{{ url_for('buscar') }}" method="get">
+  <input type="search" name="q" placeholder="Busca una película o serie…" aria-label="Buscar título">
+  <button class="btn btn-primary" type="submit">Buscar</button>
+</form>
+
+<section class="stats-grid">
+  <div class="stat-card"><span class="stat-number">{{ stats.pendientes }}</span><span class="stat-label">Pendientes</span></div>
+  <div class="stat-card"><span class="stat-number">{{ stats.viendo }}</span><span class="stat-label">Viéndolos ahora</span></div>
+  <div class="stat-card"><span class="stat-number">{{ stats.vistas }}</span><span class="stat-label">Vistos</span></div>
+  <div class="stat-card"><span class="stat-number">{{ stats.media or '—' }}</span><span class="stat-label">Nota media</span></div>
+  <div class="stat-card"><span class="stat-number">{{ stats.amigos }}</span><span class="stat-label">Amigos</span></div>
+</section>
+
+<div class="columns">
+  <section class="card panel">
+    <div class="panel-head"><h2>Tu actividad reciente</h2><a href="{{ url_for('mi_lista') }}">Ver lista →</a></div>
+    {% if recent %}
+      <div class="mini-list">
+        {% for item in recent %}
+          <a class="mini-row" href="{{ url_for('entry_detail', entry_id=item.id) }}">
+            <div class="mini-poster" {% if item.poster_url %}style="background-image:url('{{ item.poster_url }}')"{% endif %}></div>
+            <div class="mini-body">
+              <strong>{{ item.title }}</strong>
+              <div class="mini-meta">{{ status_badge(item.status) }} {{ rating(item.rating) }}</div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty"><p>Tu lista está vacía.</p><a class="btn btn-sm btn-primary" href="{{ url_for('buscar') }}">Busca tu primer título</a></div>
+    {% endif %}
+  </section>
+
+  <section class="card panel">
+    <div class="panel-head"><h2>Qué están viendo tus amigos</h2><a href="{{ url_for('amigos') }}">Amigos →</a></div>
+    {% if activity %}
+      <div class="mini-list">
+        {% for item in activity %}
+          <div class="mini-row">
+            <div class="mini-poster" {% if item.poster_url %}style="background-image:url('{{ item.poster_url }}')"{% endif %}></div>
+            <div class="mini-body">
+              <strong>{{ item.title }}</strong>
+              <div class="mini-meta">
+                <span class="muted">{{ item.display_name }}</span>
+                {{ status_badge(item.status) }}
+                {% if item.rating %}<span class="rating">★ {{ item.rating }}</span>{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <p>Aún no hay actividad de amigos.</p>
+        <a class="btn btn-sm btn-ghost" href="{{ url_for('amigos') }}">Añadir amigos</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

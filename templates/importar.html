@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Importar Netflix · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Trae tu historial</p>
+    <h1>Importar desde Netflix</h1>
+    <p class="muted">Sube uno o varios CSV (por ejemplo <code>ViewingActivity.csv</code>). Los episodios se agrupan en un solo título por serie.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('mi_lista') }}">Ver mi lista</a>
+</section>
+
+<form id="import-form" class="card panel" method="post" enctype="multipart/form-data">
+  <label>Archivos CSV
+    <input type="file" name="archivos" accept=".csv,text/csv" multiple required>
+    <small class="muted">Puedes seleccionar varios a la vez. Cabeceras en inglés o español.</small>
+  </label>
+  <div class="account-note">
+    <strong>Tu cuenta: {{ user.display_name }}</strong>
+    <span>Todo lo que importes se guarda solo en tu lista. No afecta a otros usuarios.</span>
+  </div>
+
+  <div class="form-grid">
+    <label>Estado de los títulos importados
+      <select name="status">
+        {% for status in statuses %}<option value="{{ status }}" {% if status == 'vista' %}selected{% endif %}>{{ status_labels[status] }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <details class="advanced-options">
+    <summary>Opciones avanzadas: perfil y títulos repetidos</summary>
+    <p class="muted small">Si tu CSV incluye la actividad de varios perfiles de Netflix, escribe aquí el nombre de tu perfil para importar solo tus filas. Esto no cambia de cuenta: sigue guardándose en la tuya.</p>
+    <label>Nombre de tu perfil de Netflix
+      <input name="perfil" value="{{ user.display_name }}" placeholder="Ej. Carlos">
+    </label>
+    <label class="check-line">
+      <input type="checkbox" name="actualizar" value="1">
+      Actualizar la fecha de los títulos que ya tengo (nunca crea duplicados ni borra mi opinión o mi nota)
+    </label>
+  </details>
+  <label class="check-line">
+    <input type="checkbox" name="enriquecer" value="1" {% if using_tmdb %}checked{% else %}disabled{% endif %}>
+    Buscar cada título en TMDB (póster, año, géneros y plataformas)
+  </label>
+  {% if not using_tmdb %}<p class="muted small">Añade tu clave TMDB para activar esta opción.</p>{% endif %}
+  <div class="form-actions">
+    <button id="import-submit" class="btn btn-primary" type="submit">Importar archivos</button>
+  </div>
+</form>
+
+<section class="card panel mt">
+  <h2>Así funciona</h2>
+  <ul class="plain-list muted">
+    <li>• Lee columnas típicas de Netflix: <code>Title/Título</code>, <code>Start Time/Fecha</code>, <code>Season/Temporada</code>, <code>Episode/Episodio</code> y <code>Profile/Perfil</code>.</li>
+    <li>• Un mismo título repetido no se duplica. Por defecto se omite si ya lo tenías; con «Actualizar la fecha…» solo se refresca la fecha si el CSV trae una más reciente, sin tocar tu nota ni tu puntuación.</li>
+    <li>• Lo que ya tengas en tu lista se omite para no duplicarlo.</li>
+    <li>• En la opinión de cada título queda constancia de cuántas veces lo viste y con qué perfil.</li>
+  </ul>
+</section>
+
+<div id="import-result">
+{% if result %}
+  <section class="panel-section">
+    <h2>Resultado de la importación</h2>
+    <p class="muted small">Importado en la cuenta de <strong>{{ result.account }}</strong>{% if result.profile %} · Solo filas del perfil de Netflix «{{ result.profile }}»{% endif %}.</p>
+    {% if not result.update_existing and result.duplicates %}
+      <p class="muted small">Los {{ result.duplicates }} títulos que ya tenías se han omitido sin modificarlos. Si quieres refrescar solo su fecha, abre «Opciones avanzadas» y marca «Actualizar la fecha…».</p>
+    {% endif %}
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-number">{{ result.files }}</span><span class="stat-label">Archivos leídos</span></div>
+      <div class="stat-card"><span class="stat-number">{{ result.rows }}</span><span class="stat-label">Filas procesadas</span></div>
+      <div class="stat-card"><span class="stat-number">{{ result.skipped }}</span><span class="stat-label">Filas omitidas</span></div>
+      <div class="stat-card"><span class="stat-number">{{ result.unique }}</span><span class="stat-label">Títulos distintos</span></div>
+      <div class="stat-card"><span class="stat-number">{{ result.imported }}</span><span class="stat-label">Añadidos a tu lista</span></div>
+      <div class="stat-card"><span class="stat-number">{{ result.duplicates }}</span><span class="stat-label">Ya estaban</span></div>
+      <div class="stat-card"><span class="stat-number">{{ result.updated }}</span><span class="stat-label">Fechas actualizadas</span></div>
+      <div class="stat-card"><span class="stat-number">{{ result.enriched }}</span><span class="stat-label">Enriquecidos con TMDB</span></div>
+    </div>
+
+    {% if result.errors %}
+      <div class="flash flash-error">
+        {% for error in result.errors %}<div>{{ error }}</div>{% endfor %}
+      </div>
+    {% endif %}
+
+    {% if result.warnings %}
+      <p class="muted small">{% for warning in result.warnings %}{{ warning }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% endif %}
+
+    {% if result.no_match %}
+      <p class="muted">{% if result.no_match == 1 %}1 título no encontró coincidencia clara en TMDB y se guardó con su nombre.{% else %}{{ result.no_match }} títulos no encontraron coincidencia clara en TMDB y se guardaron con su nombre.{% endif %}</p>
+    {% endif %}
+
+    {% if result.samples %}
+      <div class="card panel">
+        <h3>Primeros títulos importados</h3>
+        <table class="data-table">
+          <thead><tr><th>Título</th><th>Tipo</th><th>Última vez</th></tr></thead>
+          <tbody>
+            {% for item in result.samples %}
+              <tr><td>{{ item.title }}</td><td>{{ media_labels.get(item.type, item.type) }}</td><td>{{ item.date or '—' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block after_main %}
+<div id="import-overlay" class="import-overlay" hidden>
+  <div class="import-dialog" role="status" aria-live="polite">
+    <div class="import-spinner" aria-hidden="true"></div>
+    <h2 id="import-status">Preparando importación…</h2>
+    <div class="import-progress"><div id="import-bar" class="import-progress-bar"></div></div>
+    <p id="import-percent" class="import-percent">0%</p>
+    <p id="import-detail" class="muted small">No cierres esta ventana.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='import.js') }}"></script>
+{% endblock %}

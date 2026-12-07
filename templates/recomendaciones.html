@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster with context %}
+{% block title %}Recomendaciones · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">De amigos a amigos</p>
+    <h1>Recomendaciones</h1>
+    <p class="muted">Lo que tus amigos quieren que veas, y lo que tú les has pasado.</p>
+  </div>
+</section>
+
+<div class="columns">
+  <section class="card panel">
+    <div class="panel-head"><h2>Recibidas</h2><span class="count-pill">{{ received|length }}</span></div>
+    {% if received %}
+      <div class="rec-list">
+        {% for rec in received %}
+          <article class="rec-card {% if rec.read_at %}rec-read{% endif %}">
+            <div class="rec-poster">{% if rec.poster_url %}<img src="{{ rec.poster_url }}" alt="">{% endif %}</div>
+            <div class="rec-body">
+              <h3>{{ rec.title }}</h3>
+              <p class="muted small">de <a href="{{ url_for('perfil', username=rec.username) }}">{{ rec.display_name }}</a> · {{ rec.created_at[:10] }}</p>
+              {% if rec.note %}<blockquote>“{{ rec.note }}”</blockquote>{% endif %}
+              <div class="rec-actions">
+                {% if not rec.read_at %}
+                  <form action="{{ url_for('mark_read', rec_id=rec.id) }}" method="post"><button class="btn btn-sm btn-ghost" type="submit">Marcar leída</button></form>
+                {% endif %}
+                <form action="{{ url_for('accept_recommendation', rec_id=rec.id) }}" method="post"><button class="btn btn-sm btn-primary" type="submit">+ Añadir a mi lista</button></form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty"><p class="empty-icon">💡</p><p>Nadie te ha recomendado nada todavía.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card panel">
+    <div class="panel-head"><h2>Enviadas</h2><span class="count-pill">{{ sent|length }}</span></div>
+    {% if sent %}
+      <div class="mini-list">
+        {% for rec in sent %}
+          <div class="mini-row">
+            <div class="mini-poster" {% if rec.poster_url %}style="background-image:url('{{ rec.poster_url }}')"{% endif %}></div>
+            <div class="mini-body">
+              <strong>{{ rec.title }}</strong>
+              <div class="mini-meta"><span class="muted">para {{ rec.display_name }}</span></div>
+              {% if rec.note %}<p class="clamp small">{{ rec.note }}</p>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty"><p class="empty-icon">📤</p><p>Abre un título de tu lista y pulsa <strong>Recomendar</strong>.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

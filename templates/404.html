@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}No encontrado · CineAmigos{% endblock %}
+{% block content %}
+<div class="empty big-empty">
+  <p class="empty-icon">🎞️</p>
+  <h1>404</h1>
+  <p>Esta escena no existe (o se ha eliminado).</p>
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Volver al inicio</a>
+</div>
+{% endblock %}

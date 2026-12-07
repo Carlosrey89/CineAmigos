@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster, status_badge, rating with context %}
+{% block title %}Mi lista · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Tu colección</p>
+    <h1>Mi lista <span class="count-pill">{{ entries|length }}</span></h1>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('new_title') }}">+ Añadir título</a>
+</section>
+
+<form class="filters card" action="{{ url_for('mi_lista') }}" method="get">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Filtrar por título…">
+  <select name="status" aria-label="Filtrar por estado">
+    <option value="">Todos los estados</option>
+    {% for status in statuses %}
+      <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status_labels[status] }}</option>
+    {% endfor %}
+  </select>
+  <select name="tipo" aria-label="Filtrar por tipo">
+    <option value="">Películas y series</option>
+    <option value="movie" {% if filters.tipo == 'movie' %}selected{% endif %}>Películas</option>
+    <option value="tv" {% if filters.tipo == 'tv' %}selected{% endif %}>Series</option>
+  </select>
+  <select name="plataforma" aria-label="Filtrar por plataforma">
+    <option value="">Todas las plataformas</option>
+    {% for platform in platforms %}
+      <option value="{{ platform.id }}" {% if filters.plataforma == platform.id|string %}selected{% endif %}>{{ platform.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="orden" aria-label="Ordenar">
+    <option value="recientes" {% if filters.orden == 'recientes' %}selected{% endif %}>Añadidos recientemente</option>
+    <option value="vistos" {% if filters.orden == 'vistos' %}selected{% endif %}>Vistos recientemente</option>
+    <option value="actividad" {% if filters.orden == 'actividad' %}selected{% endif %}>Última actividad</option>
+    <option value="valoracion" {% if filters.orden == 'valoracion' %}selected{% endif %}>Mejor valorados</option>
+    <option value="titulo" {% if filters.orden == 'titulo' %}selected{% endif %}>Por título</option>
+    <option value="anio" {% if filters.orden == 'anio' %}selected{% endif %}>Por año de estreno</option>
+  </select>
+  <button class="btn btn-ghost" type="submit">Aplicar</button>
+</form>
+
+{% if entries %}
+  <div class="grid">
+    {% for item in entries %}
+      <article class="card entry-card">
+        <a href="{{ url_for('entry_detail', entry_id=item.id) }}">{{ poster(item) }}</a>
+        <div class="entry-body">
+          <a class="entry-link" href="{{ url_for('entry_detail', entry_id=item.id) }}">
+            <h3>{{ item.title }}</h3>
+          </a>
+          <div class="tags">{{ status_badge(item.status) }} {{ rating(item.rating) }}</div>
+          {% if platforms_by_title.get(item.title_id) %}
+            <div class="platform-badges compact">
+              {% for platform in platforms_by_title[item.title_id] %}
+                <span class="platform-badge" title="Disponible en {{ platform.name }}"><i style="background:{{ platform.color }}"></i>{{ platform.name }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <form action="{{ url_for('entry_detail', entry_id=item.id) }}" method="post" class="quick-form"
+                data-quick-url="{{ url_for('quick_update', entry_id=item.id) }}">
+            <select name="status" aria-label="Cambiar estado">
+              {% for status in statuses %}<option value="{{ status }}" data-label="{{ status_labels[status] }}" {% if item.status == status %}selected{% endif %}>{{ status_labels[status] }}</option>{% endfor %}
+            </select>
+            <select name="rating" aria-label="Cambiar nota">
+              <option value="">Sin nota</option>
+              {% for n in range(1, 11) %}<option value="{{ n }}" {% if item.rating == n %}selected{% endif %}>★ {{ n }}</option>{% endfor %}
+            </select>
+            <span class="quick-saved" aria-live="polite"></span>
+            <button class="btn btn-sm btn-ghost" type="submit">Guardar</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty big-empty">
+    <p class="empty-icon">📺</p>
+    <h3>Nada por aquí</h3>
+    <p>Añade títulos o cambia los filtros.</p>
+    <a class="btn btn-primary" href="{{ url_for('buscar') }}">Buscar títulos</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='quick_save.js') }}"></script>
+{% endblock %}

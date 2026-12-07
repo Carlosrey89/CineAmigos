@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Registro · CineAmigos{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <form class="card auth-card" method="post">
+    <h1>Crea tu cuenta</h1>
+    <p class="muted">Empieza tu archivo personal de cine y series.</p>
+    <label>Usuario
+      <input name="username" required autofocus autocomplete="username" placeholder="tu_usuario"
+             pattern="[A-Za-z0-9_.-]{3,20}" title="3-20 letras, números, punto, guion o guion bajo">
+      <small class="muted">3–20 caracteres. Así te encontrarán tus amigos.</small>
+    </label>
+    <label>Nombre visible <span class="muted">(opcional)</span>
+      <input name="display_name" maxlength="60" placeholder="Cómo quieres que te veamos">
+    </label>
+    <label>Contraseña
+      <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+    </label>
+    <label>Repite la contraseña
+      <input type="password" name="confirm" required minlength="6" autocomplete="new-password">
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Crear cuenta</button>
+    <p class="muted small center">¿Ya tienes cuenta? <a href="{{ url_for('login') }}">Entra aquí</a></p>
+  </form>
+</div>
+{% endblock %}

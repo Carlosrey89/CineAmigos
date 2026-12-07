@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: cineamigos
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    envVars:
+      - key: CINEAMIGOS_SECRET
+        generateValue: true
+      - key: TMDB_API_KEY
+        sync: false
+      # IMPORTANTE: el disco mantiene cineamigos.db entre despliegues.
+      # Activa un plan con disco (p. ej. Starter) para no perder datos.
+      - key: CINEAMIGOS_DB
+        value: /var/data/cineamigos.db
+    disk:
+      name: cineamigos-data
+      mountPath: /var/data
+      sizeGB: 1

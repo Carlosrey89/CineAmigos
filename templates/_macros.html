@@ -1,0 +1,14 @@
+{% macro poster(item) %}
+<div class="poster {% if item.media_type == 'tv' %}poster-tv{% endif %}"
+     {% if item.poster_url %}style="background-image: linear-gradient(180deg, rgba(10,14,28,0) 25%, rgba(8,11,24,.92) 100%), url('{{ item.poster_url }}')"{% endif %}>
+  <span>{{ item.title }}</span>
+</div>
+{% endmacro %}
+
+{% macro status_badge(status) %}
+<span class="chip chip-{{ status }}">{{ status_labels.get(status, status) }}</span>
+{% endmacro %}
+
+{% macro rating(value) %}
+{% if value %}<span class="rating">★ {{ value }}/10</span>{% else %}<span class="rating muted">Sin nota</span>{% endif %}
+{% endmacro %}

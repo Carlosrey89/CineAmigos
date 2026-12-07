@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster with context %}
+{% block title %}Recomendar · CineAmigos{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">Compartir</p>
+      <h1>Recomendar "{{ title.title }}"</h1>
+    </div>
+  </section>
+
+  <div class="card recommend-target">
+    {{ poster(title) }}
+    <div>
+      <h3>{{ title.title }}</h3>
+      <p class="muted">{{ media_labels.get(title.media_type, 'Título') }}{% if title.year %} · {{ title.year }}{% endif %}</p>
+    </div>
+  </div>
+
+  <form class="card panel" method="post">
+    <label>¿A quién se lo recomiendas?
+      {% if friends %}
+        <select name="friend_id" required>
+          {% for friend in friends %}<option value="{{ friend.id }}">{{ friend.display_name }} (@{{ friend.username }})</option>{% endfor %}
+        </select>
+      {% else %}
+        <input value="No tienes amigos añadidos" disabled>
+      {% endif %}
+    </label>
+    <label>Mensaje <span class="muted">(opcional)</span>
+      <textarea name="note" rows="3" maxlength="500" placeholder="¡Tienes que verlo! Es justo lo que te gusta…"></textarea>
+    </label>
+    <div class="form-actions">
+      {% if friends %}<button class="btn btn-primary" type="submit">Enviar recomendación</button>
+      {% else %}<a class="btn btn-primary" href="{{ url_for('amigos') }}">Añadir amigos primero</a>{% endif %}
+      <a class="btn btn-ghost" href="{{ url_for('mi_lista') }}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

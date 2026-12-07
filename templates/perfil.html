@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster with context %}
+{% block title %}{{ profile.display_name }} · CineAmigos{% endblock %}
+{% block content %}
+<section class="profile-head card">
+  <div class="avatar avatar-xl">{{ profile.display_name[:1]|upper }}</div>
+  <div class="profile-info">
+    <p class="eyebrow">Perfil público</p>
+    <h1>{{ profile.display_name }}</h1>
+    <p class="muted">@{{ profile.username }} · en CineAmigos desde {{ profile.created_at[:10] }}</p>
+    {% if profile.bio %}<p>{{ profile.bio }}</p>{% endif %}
+    <div class="profile-stats">
+      <span><strong>{{ stats.vistas }}</strong> vistos</span>
+      <span><strong>{{ stats.pendientes }}</strong> pendientes</span>
+      <span><strong>{{ stats.media or '—' }}</strong> nota media</span>
+    </div>
+  </div>
+  <div class="profile-action">
+    {% if is_self %}
+      <a class="btn btn-ghost" href="{{ url_for('mi_lista') }}">Editar mi lista</a>
+    {% else %}
+      {% if relation|selectattr('status', 'equalto', 'accepted')|list %}
+        <span class="chip chip-vista">Ya sois amigos</span>
+      {% elif relation|selectattr('status', 'equalto', 'pending')|list %}
+        {% set rel = (relation|selectattr('status', 'equalto', 'pending')|list)[0] %}
+        {% if rel.user_id == user.id %}
+          <span class="chip chip-pendiente">Solicitud enviada</span>
+        {% else %}
+          <form action="{{ url_for('accept_friend', friendship_id=rel.id) }}" method="post">
+            <button class="btn btn-primary" type="submit">Aceptar amistad</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <form action="{{ url_for('amigos') }}" method="post">
+          <input type="hidden" name="username" value="{{ profile.username }}">
+          <button class="btn btn-primary" type="submit">+ Añadir amigo</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel-section">
+  <h2>Sus imprescindibles</h2>
+  {% if favorites %}
+    <div class="poster-row">
+      {% for fav in favorites %}
+        <div class="poster-item">
+          <a href="{{ url_for('buscar', q=fav.title) }}">{{ poster(fav) }}</a>
+          <span class="rating">★ {{ fav.rating }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">Aún no ha puntuado nada.</p>
+  {% endif %}
+</section>
+
+<section class="panel-section">
+  <h2>Actividad reciente</h2>
+  <div class="poster-row">
+    {% for item in recent %}
+      <div class="poster-item">
+        <a href="{{ url_for('buscar', q=item.title) }}">{{ poster(item) }}</a>
+        <span class="muted small">{{ status_labels.get(item.status, item.status) }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

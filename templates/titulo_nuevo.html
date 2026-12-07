@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Añadir título · CineAmigos{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">A mano</p>
+      <h1>Añadir un título</h1>
+      <p class="muted">Para esos casos en los que la búsqueda no encuentra nada.</p>
+    </div>
+  </section>
+  <form class="card panel" method="post">
+    <label>Título <input name="title" required maxlength="200" autofocus placeholder="Nombre de la película o serie"></label>
+    <div class="form-grid">
+      <label>Tipo
+        <select name="media_type"><option value="movie">Película</option><option value="tv">Serie</option></select>
+      </label>
+      <label>Año <input name="year" inputmode="numeric" maxlength="4" placeholder="2024"></label>
+      <label>Géneros <input name="genres" placeholder="Drama, Thriller"></label>
+      <label>Estado
+        <select name="status">{% for status in statuses %}<option value="{{ status }}">{{ status_labels[status] }}</option>{% endfor %}</select>
+      </label>
+    </div>
+    <label>Sinopsis <textarea name="overview" rows="3" placeholder="De qué va…"></textarea></label>
+    <label>URL del póster <span class="muted">(opcional)</span><input name="poster_url" type="url" placeholder="https://…"></label>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Añadir a mi lista</button></div>
+  </form>
+</div>
+{% endblock %}

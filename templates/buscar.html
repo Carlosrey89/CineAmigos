@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import poster with context %}
+{% block title %}Buscar · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Catálogo</p>
+    <h1>Encuentra algo que ver</h1>
+    <p class="muted">Busca por título y guárdalo en tu lista con un clic.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('new_title') }}">Añadir a mano</a>
+</section>
+
+<form class="search-bar search-bar-lg" action="{{ url_for('buscar') }}" method="get">
+  <input type="search" name="q" value="{{ query }}" placeholder="Ej. Interstellar, The Bear, Arrival…" aria-label="Título a buscar" autofocus>
+  <select name="tipo" aria-label="Filtrar por tipo">
+    <option value="" {% if not kind %}selected{% endif %}>Todo</option>
+    <option value="movie" {% if kind == 'movie' %}selected{% endif %}>Películas</option>
+    <option value="tv" {% if kind == 'tv' %}selected{% endif %}>Series</option>
+    <option value="documental" {% if kind == 'documental' %}selected{% endif %}>Documentales</option>
+  </select>
+  <button class="btn btn-primary" type="submit">Buscar</button>
+</form>
+
+{% if query %}
+  <p class="result-count">
+    {{ results|length }} resultados para «{{ query }}»
+    {%- if kind == 'movie' %} · películas
+    {%- elif kind == 'tv' %} · series
+    {%- elif kind == 'documental' %} · documentales{% endif %}
+  </p>
+{% endif %}
+
+{% if results %}
+  <div class="grid">
+    {% for item in results %}
+      <article class="card result-card">
+        {{ poster(item) }}
+        <div class="result-body">
+          <div class="result-title">
+            <h3>{{ item.title }}</h3>
+            {% if item.year %}<span class="muted">{{ item.year }}</span>{% endif %}
+          </div>
+          <div class="tags">
+            <span class="chip chip-type">{{ media_labels.get(item.media_type, 'Título') }}</span>
+            {% if item.score %}<span class="chip chip-score">★ {{ item.score|round(1) }}</span>{% endif %}
+          </div>
+          {% if item.genres %}<p class="genres">{{ item.genres }}</p>{% endif %}
+          {% if item.overview %}<p class="clamp">{{ item.overview }}</p>{% endif %}
+          <form action="{{ url_for('add_entry') }}" method="post" class="add-form">
+            <input type="hidden" name="source" value="{{ item.source }}">
+            <input type="hidden" name="source_id" value="{{ item.source_id }}">
+            <input type="hidden" name="media_type" value="{{ item.media_type }}">
+            <input type="hidden" name="title" value="{{ item.title }}">
+            <input type="hidden" name="year" value="{{ item.year or '' }}">
+            <input type="hidden" name="overview" value="{{ item.overview }}">
+            <input type="hidden" name="genres" value="{{ item.genres }}">
+            <input type="hidden" name="poster_url" value="{{ item.poster_url }}">
+            <select name="status" aria-label="Estado">
+              {% for status in statuses %}<option value="{{ status }}">{{ status_labels[status] }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-primary btn-sm" type="submit">Guardar</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif query %}
+  <div class="empty big-empty">
+    <p class="empty-icon">🔍</p>
+    <h3>Sin resultados</h3>
+    <p>Prueba con otro nombre o créalo manualmente.</p>
+    <a class="btn btn-ghost" href="{{ url_for('new_title') }}">Añadir a mano</a>
+  </div>
+{% else %}
+  <div class="empty big-empty">
+    <p class="empty-icon">🍿</p>
+    <h3>Escribe un título para empezar</h3>
+    <p>Películas, series, documentales… todo cabe en tu lista.</p>
+  </div>
+{% endif %}
+{% endblock %}

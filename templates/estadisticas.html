@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Estadísticas · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Tu huella cinéfila</p>
+    <h1>Estadísticas</h1>
+    <p class="muted">Un resumen de todo lo que has visto y valorado.</p>
+  </div>
+</section>
+
+<section class="stats-grid">
+  <div class="stat-card"><span class="stat-number">{{ total }}</span><span class="stat-label">Títulos en tu lista</span></div>
+  <div class="stat-card"><span class="stat-number">{{ counts.vista }}</span><span class="stat-label">Vistos</span></div>
+  <div class="stat-card"><span class="stat-number">{{ avg or '—' }}</span><span class="stat-label">Nota media</span></div>
+  <div class="stat-card"><span class="stat-number">{{ media.movie }}</span><span class="stat-label">Películas</span></div>
+  <div class="stat-card"><span class="stat-number">{{ media.tv }}</span><span class="stat-label">Series</span></div>
+</section>
+
+<div class="columns">
+  <section class="card panel">
+    <h2>Tus géneros favoritos</h2>
+    <p class="muted small">Basado en títulos que puntuaste con 7 o más.</p>
+    {% if top_genres %}
+      <div class="bars">
+        {% for genre, n in top_genres %}
+          <div class="bar-row"><span>{{ genre }}</span><div class="bar"><i style="width:{{ (n / top_genres[0][1] * 100)|round|int }}%"></i></div><strong>{{ n }}</strong></div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Puntúa algunos títulos con 7 o más para ver tus gustos.</p>
+    {% endif %}
+
+    <h2 class="mt">Distribución de notas</h2>
+    <div class="bars">
+      {% for n in range(1, 11) %}
+        <div class="bar-row"><span>★ {{ n }}</span><div class="bar"><i style="width:{{ (distribution[n] / (distribution.values()|max or 1) * 100)|round|int }}%"></i></div><strong>{{ distribution[n] }}</strong></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card panel">
+    <h2>Tus títulos mejor valorados</h2>
+    {% if top %}
+      <div class="mini-list">
+        {% for item in top %}
+          <div class="mini-row">
+            <div class="mini-poster" {% if item.poster_url %}style="background-image:url('{{ item.poster_url }}')"{% endif %}></div>
+            <div class="mini-body"><strong>{{ item.title }}</strong><div class="mini-meta"><span class="rating">★ {{ item.rating }}/10</span></div></div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Todavía no has puesto notas.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

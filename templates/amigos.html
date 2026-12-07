@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Amigos · CineAmigos{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Tu círculo</p>
+    <h1>Amigos</h1>
+    <p class="muted">Comparte tu lista y recomienda tus títulos favoritos.</p>
+  </div>
+</section>
+
+<div class="columns columns-40-60">
+  <div>
+    <form class="card panel" method="post">
+      <h2>Añadir amigo</h2>
+      <p class="muted small">Escribe el usuario exacto de tu amigo.</p>
+      <div class="inline-form-row">
+        <input name="username" required placeholder="usuario" aria-label="Nombre de usuario">
+        <button class="btn btn-primary" type="submit">Enviar</button>
+      </div>
+    </form>
+
+    {% if received %}
+      <section class="card panel">
+        <h2>Solicitudes recibidas</h2>
+        {% for row in received %}
+          <div class="friend-request">
+            <div class="avatar">{{ row.display_name[:1]|upper }}</div>
+            <div><strong>{{ row.display_name }}</strong><br><span class="muted">@{{ row.username }}</span></div>
+            <form action="{{ url_for('accept_friend', friendship_id=row.id) }}" method="post">
+              <button class="btn btn-sm btn-primary" type="submit">Aceptar</button>
+            </form>
+            <form action="{{ url_for('reject_friend', friendship_id=row.id) }}" method="post">
+              <button class="btn btn-sm btn-ghost" type="submit">Rechazar</button>
+            </form>
+          </div>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    {% if sent %}
+      <section class="card panel">
+        <h2>Enviadas</h2>
+        <p class="muted">Esperando respuesta:</p>
+        <ul class="plain-list">
+          {% for row in sent %}<li>{{ row.display_name }} <span class="muted">@{{ row.username }}</span></li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+
+  <section class="card panel">
+    <h2>Mis amigos ({{ friends|length }})</h2>
+    {% if friends %}
+      <div class="friend-grid">
+        {% for friend in friends %}
+          <article class="friend-card">
+            <div class="avatar avatar-lg">{{ friend.display_name[:1]|upper }}</div>
+            <a class="friend-name" href="{{ url_for('perfil', username=friend.username) }}">{{ friend.display_name }}</a>
+            <span class="muted small">@{{ friend.username }}</span>
+            {% if friend.bio %}<p class="clamp small">{{ friend.bio }}</p>{% endif %}
+            <form action="{{ url_for('remove_friend', other_id=friend.id) }}" method="post">
+              <button class="link-button danger small" type="submit" onclick="return confirm('¿Eliminar a {{ friend.display_name }} de tus amigos?');">Eliminar</button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <p class="empty-icon">👥</p>
+        <p>Todavía no tienes amigos aquí.</p>
+        <p class="muted small">Diles que se registren y te busquen por tu usuario.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
