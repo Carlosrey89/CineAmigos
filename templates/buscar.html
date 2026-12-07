@@ -44,23 +44,30 @@
           <div class="tags">
             <span class="chip chip-type">{{ media_labels.get(item.media_type, 'Título') }}</span>
             {% if item.score %}<span class="chip chip-score">★ {{ item.score|round(1) }}</span>{% endif %}
+            {% if item.owned_status %}
+              <span class="chip chip-vista">✓ En tu lista · {{ status_labels.get(item.owned_status, item.owned_status) }}</span>
+            {% endif %}
           </div>
           {% if item.genres %}<p class="genres">{{ item.genres }}</p>{% endif %}
           {% if item.overview %}<p class="clamp">{{ item.overview }}</p>{% endif %}
-          <form action="{{ url_for('add_entry') }}" method="post" class="add-form">
-            <input type="hidden" name="source" value="{{ item.source }}">
-            <input type="hidden" name="source_id" value="{{ item.source_id }}">
-            <input type="hidden" name="media_type" value="{{ item.media_type }}">
-            <input type="hidden" name="title" value="{{ item.title }}">
-            <input type="hidden" name="year" value="{{ item.year or '' }}">
-            <input type="hidden" name="overview" value="{{ item.overview }}">
-            <input type="hidden" name="genres" value="{{ item.genres }}">
-            <input type="hidden" name="poster_url" value="{{ item.poster_url }}">
-            <select name="status" aria-label="Estado">
-              {% for status in statuses %}<option value="{{ status }}">{{ status_labels[status] }}</option>{% endfor %}
-            </select>
-            <button class="btn btn-primary btn-sm" type="submit">Guardar</button>
-          </form>
+          {% if item.owned_status %}
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('mi_lista', q=item.title) }}">Ver en Mi lista</a>
+          {% else %}
+            <form action="{{ url_for('add_entry') }}" method="post" class="add-form">
+              <input type="hidden" name="source" value="{{ item.source }}">
+              <input type="hidden" name="source_id" value="{{ item.source_id }}">
+              <input type="hidden" name="media_type" value="{{ item.media_type }}">
+              <input type="hidden" name="title" value="{{ item.title }}">
+              <input type="hidden" name="year" value="{{ item.year or '' }}">
+              <input type="hidden" name="overview" value="{{ item.overview }}">
+              <input type="hidden" name="genres" value="{{ item.genres }}">
+              <input type="hidden" name="poster_url" value="{{ item.poster_url }}">
+              <select name="status" aria-label="Estado">
+                {% for status in statuses %}<option value="{{ status }}">{{ status_labels[status] }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-primary btn-sm" type="submit">Guardar</button>
+            </form>
+          {% endif %}
         </div>
       </article>
     {% endfor %}

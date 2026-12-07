@@ -189,6 +189,34 @@ def save_entry(title_data, status="pendiente"):
     ).fetchone()["id"]
 
 
+def user_owned_index(user_id):
+    """Índice de lo que el usuario ya tiene: por source/id y por título/año."""
+    rows = db().execute(
+        """SELECT t.source, t.source_id, t.title, t.year, e.status
+           FROM entries e JOIN titles t ON t.id = e.title_id
+           WHERE e.user_id = ?""",
+        (user_id,),
+    ).fetchall()
+    by_source = {}
+    by_key = {}
+    for row in rows:
+        if row["source"] in ("tmdb", "wiki") and row["source_id"]:
+            by_source[(row["source"], str(row["source_id"]))] = row["status"]
+        by_key.setdefault(title_key(row["title"]), []).append((row["year"], row["status"]))
+    return by_source, by_key
+
+
+def owned_status(item, by_source, by_key):
+    """Estado de la entrada si el título ya está en la lista del usuario."""
+    status = by_source.get((item.get("source"), str(item.get("source_id") or "")))
+    if status:
+        return status
+    for year, status in by_key.get(title_key(item.get("title") or ""), []):
+        if not item.get("year") or not year or int(year) == int(item["year"]):
+            return status
+    return None
+
+
 def platforms_for_title(title_id):
     return db().execute(
         """SELECT p.* FROM title_platforms tp
@@ -357,6 +385,13 @@ def buscar():
                    if item["media_type"] == "tv" and not es_documental(item)]
     elif kind == "documental":
         results = [item for item in results if es_documental(item)]
+
+    user = current_user()
+    if user:
+        by_source, by_key = user_owned_index(user["id"])
+        for item in results:
+            item["owned_status"] = owned_status(item, by_source, by_key)
+
     if query and not results:
         flash("No encontramos resultados. Prueba otro título o añádelo a mano.", "info")
     return render_template("buscar.html", query=query, results=results, kind=kind,

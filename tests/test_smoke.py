@@ -384,6 +384,36 @@ class CineAmigosTest(unittest.TestCase):
         self.assertNotIn("PeliculaUnica", documentales)
         self.assertNotIn("SerieUnica", documentales)
 
+    def test_busqueda_marca_los_titulos_que_ya_tengo(self):
+        self.register(self.a, "carlos")
+        with patch("app.sync_tmdb_platforms"):
+            self.a.post("/entradas", data={
+                "source": "tmdb", "source_id": "77", "media_type": "movie",
+                "title": "Ya En Mi Lista", "year": "2020", "status": "vista",
+            })
+        self.a.post("/titulo/nuevo", data={
+            "title": "Manual Propia", "year": "2019", "media_type": "movie",
+        })
+        resultados = [
+            {"source": "tmdb", "source_id": "77", "media_type": "movie",
+             "title": "Ya En Mi Lista", "year": 2020, "overview": "",
+             "genres": "Drama", "poster_url": "", "score": 7},
+            # Mismo título que una entrada manual (sin source_id): también cuenta.
+            {"source": "tmdb", "source_id": "88", "media_type": "movie",
+             "title": "Manual Propia", "year": 2019, "overview": "",
+             "genres": "Drama", "poster_url": "", "score": 8},
+            {"source": "tmdb", "source_id": "99", "media_type": "movie",
+             "title": "Todavia No La Tengo", "year": 2021, "overview": "",
+             "genres": "Drama", "poster_url": "", "score": 6},
+        ]
+        with patch("app.search_catalog", return_value=resultados):
+            page = self.a.get("/buscar?q=prueba").get_data(as_text=True)
+
+        self.assertEqual(page.count("✓ En tu lista"), 2)
+        self.assertIn("Ver en Mi lista", page)
+        # Solo el título que no está en la lista conserva el formulario de guardado.
+        self.assertEqual(page.count('name="status"'), 1)
+
     def test_guardado_rapido_de_nota_y_estado(self):
         self.register(self.a, "carlos")
         self.a.post("/titulo/nuevo", data={
